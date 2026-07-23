@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Bracket Match</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<link rel="stylesheet" href="style.css" />
+<script src="data.js" defer></script>
+</head>
+<body>
+
+<div id="app">
+  <div class="matchBlock">
+  
+    <!-- Static HTML structure waiting to be data-bound -->
+    <div class="matchRow" id="match-32">
+      <div class="teamComponent teamA" id="teamA-32">
+        <div class="colorContainer">
+            <div class="colorBar" id="colorsA-32"></div>
+        </div>
+        <div class="teamContentA">
+            <h1 id="nameA-32"></h1>
+            <div class="score" id="scoreA-32"></div>
+        </div>
+      </div>
+
+      <div class="teamComponent teamB" id="teamB-32">
+        <div class="teamContentB">
+            <div class="score" id="scoreB-32"></div>
+            <h1 id="nameB-32"></h1>
+        </div>
+        <div class="colorContainerB">
+            <div class="colorBar" id="colorsB-32"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  let revealed = false;
+
+  function getTeamColors(teamName) {
+    const found = dataTeams.find(t => t.team === teamName);
+    return found ? found.colors : ["#444", "#888"];
+  }
+
+  // Populate existing static elements with data on load
+  function bindData() {
+    dataMatches.forEach(match => {
+      const aWins = match.scoreA >= match.scoreB;
+      
+      const teamAEl = document.getElementById(`teamA-${match.bracket}`);
+      const teamBEl = document.getElementById(`teamB-${match.bracket}`);
+
+      if (!teamAEl || !teamBEl) return;
+
+      teamAEl.dataset.winner = aWins;
+      teamBEl.dataset.winner = !aWins;
+
+      document.getElementById(`nameA-${match.bracket}`).textContent = match.teamA;
+      document.getElementById(`scoreA-${match.bracket}`).textContent = match.scoreA;
+      document.getElementById(`nameB-${match.bracket}`).textContent = match.teamB;
+      document.getElementById(`scoreB-${match.bracket}`).textContent = match.scoreB;
+
+      const colorsA = getTeamColors(match.teamA);
+      const colorsB = getTeamColors(match.teamB);
+
+      document.getElementById(`colorsA-${match.bracket}`).innerHTML = 
+        colorsA.map(c => `<div style="background: ${c};"></div>`).join('');
+      
+      document.getElementById(`colorsB-${match.bracket}`).innerHTML = 
+        colorsB.map(c => `<div style="background: ${c};"></div>`).join('');
+    });
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    bindData();
+  });
+
+  function revealWinners() {
+    if (revealed) return;
+    revealed = true;
+
+    document.querySelectorAll(".matchRow").forEach(row => {
+      const teamA = row.querySelector(".teamA");
+      const teamB = row.querySelector(".teamB");
+
+      const aWins = teamA.dataset.winner === "true";
+      const winner = aWins ? teamA : teamB;
+      const loser = aWins ? teamB : teamA;
+
+      const xOffset = 0;
+
+      const winnerColorContainer = winner.querySelector(".colorContainer, .colorContainerB");
+      const winnerColorBar = winner.querySelector(".colorBar");
+
+      const tl = gsap.timeline();
+
+      tl.to(winner, {
+        flexGrow: 1,
+        flexShrink: 1,
+        flexBasis: "100%",
+        duration: 0.8,
+        ease: "power2.inOut",
+      }, 0)
+      .to(winnerColorContainer, {
+        width: "calc(100% - 16px - 100px)",
+        duration: 0.8,
+        ease: "power2.inOut",
+      }, 0)
+      .to(winnerColorBar, {
+        width: "100%",
+        duration: 0.8,
+        ease: "power2.inOut",
+      }, 0)
+      .to(loser, {
+        flexGrow: 0,
+        flexShrink: 1,
+        flexBasis: "160px",
+        x: xOffset,
+        duration: 0.8,
+        ease: "power2.inOut",
+      }, 0);
+    });
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Space") {
+      e.preventDefault();
+      revealWinners();
+    }
+  });
+</script>
+
+</body>
+</html>
