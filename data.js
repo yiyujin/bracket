@@ -6,9 +6,9 @@ const dataMatches = [
     scoreA: 3,
     scoreB: 0,
     goals: [
-      { team: "Spain", player: "Mikel Oyarzabal", time: "36", url: "https://www.youtube.com/embed/p_j4aMfNQyI?si=Ex2nbLKgSvbau_AA&amp;start=35" },
-      { team: "Spain", player: "Mikel Oyarzabal", time: "89", url: "https://www.youtube.com/embed/p_j4aMfNQyI?si=Ex2nbLKgSvbau_AA&amp;start=88" },
-      { team: "Spain", player: "Pedro Porro", time: "66", url: "https://www.youtube.com/embed/p_j4aMfNQyI?si=Ex2nbLKgSvbau_AA&amp;start=65" }
+      { team: "Spain", player: "Mikel Oyarzabal", time: "36", url: "spain.mp4", videoStart : "00:00" },
+      { team: "Spain", player: "Pedro Porro", time: "66", url: "spain.mp4", videoStart : "01:03" },
+      { team: "Spain", player: "Mikel Oyarzabal", time: "89", url: "spain.mp4", videoStart : "02:17" },
     ],
   },
   {
@@ -18,7 +18,7 @@ const dataMatches = [
     scoreA: 1,
     scoreB: 0,
         goals: [
-        { team: "Spain", player: "Mikel Merino", time: "91", url: "" },
+        { team: "Spain", player: "Mikel Merino", time: "90", url: "spain.mp4", videoStart : "03:48" },
     ]
   },
     {
@@ -28,8 +28,8 @@ const dataMatches = [
     scoreA: 2,
     scoreB: 1,
             goals: [
-        { team: "Spain", player: "Fabian Ruiz", time: "30", url: "" },
-        { team: "Spain", player: "Mikel Merino", time: "88", url: "" },
+        { team: "Spain", player: "Fabian Ruiz", time: "30", url: "spain.mp4", videoStart : "05:11" },
+        { team: "Spain", player: "Mikel Merino", time: "88", url: "spain.mp4", videoStart : "06:33" },
     ]
   },
   {
@@ -39,8 +39,8 @@ const dataMatches = [
     scoreA: 2,
     scoreB: 0,
         goals: [
-      { team: "Spain", player: "Mikel Oyarzabal", time: "22", type : "PK", url: "" },
-      { team: "Spain", player: "Pedro Porro", time: "58", url: "" },
+      { team: "Spain", player: "Mikel Oyarzabal", time: "22", type : "PK", url: "spain.mp4", videoStart : "08:27" },
+      { team: "Spain", player: "Pedro Porro", time: "58", url: "spain.mp4", videoStart : "10:16" },
     ],
   },
     {
@@ -50,7 +50,7 @@ const dataMatches = [
     scoreA: 1,
     scoreB: 0,
     goals: [
-        { team: "Spain", player: "Ferran Torres", time: "106", url: "https://www.youtube.com/embed/p_j4aMfNQyI?si=Ex2nbLKgSvbau_AA&amp;start=105" },
+        { team: "Spain", player: "Ferran Torres", time: "106", url: "spain.mp4", videoStart : "12:06" },
     ]
   },
 ];

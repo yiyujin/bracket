@@ -14,12 +14,28 @@
   font-style: normal;
 }
 
+html, body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+}
+
 body {
   background: #111;
   color: #fff;
   font-family: "CustomFont", sans-serif;
-  
+
   overflow: hidden;
+}
+
+#track {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  height: 100vh;
+  will-change: transform;
 }
 
 .matchBlock {
@@ -28,29 +44,54 @@ body {
   justify-content: center;
   align-items: center;
 
-  
+  width: 100vw;
   height: 100vh;
-  
+  flex-shrink: 0;
+
   position: relative;
 }
 
-.matchH1 {
-  position: absolute;
+/* ---------- fixed, non-scrolling bracket number display ---------- */
+/* sits behind the match content (declared before #track in the body) */
 
-  bottom : 0;
-  left: 40;
+#bracketDisplay {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 100vw;
+  height: 200px;
 
-  width : 100%;
-  
-  text-align: center;
-  
-  letter-spacing: -18px;
-  line-height: 1.0;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: flex-end;
 
-  font-size: 200px;
-
-  color: #212121;
+  pointer-events: none;
   user-select: none;
+}
+
+.digitColumn {
+  width: 140px;
+  height: 200px;
+  overflow: hidden;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.digitStrip {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}
+
+.digitChar {
+  width: 140px;
+  height: 200px;
+  line-height: 200px;
+  font-size: 200px;
+  text-align: center;
+  color: #212121;
+  white-space: pre;
 }
 
 .matchRow {
@@ -60,7 +101,7 @@ body {
   height: 64px;
   position: absolute;
   
-  top: 50%;
+  top: 60%;
   left: 50%;
   transform: translate(-50%, -50%);
 }
@@ -172,14 +213,15 @@ body {
     flex-direction: column;
     align-items: center;
     gap: 6px;
-    pointer-events: none;
+    pointer-events: auto;
+    cursor: pointer;
     z-index: 2;
   }
 
   .goalTime {
     font-size: 12px;
     font-weight: bold;
-    color: rgba(255, 255, 255, 08);
+    color: rgba(255, 255, 255, 0.8);
     white-space: nowrap;
   }
 
@@ -188,6 +230,7 @@ body {
     height: 6px;
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.8);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
     
     flex-shrink: 0;
   }
@@ -202,3 +245,26 @@ body {
     height: 40px;
     object-fit: contain;
   }
+
+/* video panel — floats top-middle, no overlay/backdrop */
+.videoPanel {
+  position: fixed;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9998;
+
+  width: 480px;
+  max-width: 90vw;
+  background: #000;
+  /* border-radius: 10px; */
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+.videoPanel video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  display: block;
+  border: 0;
+  background: #000;
+}

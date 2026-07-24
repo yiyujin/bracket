@@ -5,63 +5,18 @@
 <title>Bracket Match</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <link rel="stylesheet" href="style.css" />
-<style>
-
-
-  /* video modal */
-  .videoBackdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.75);
-    z-index: 9998;
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-  }
-  .videoModal {
-    position: relative;
-    margin-top: 50px;
-    width: 640px;
-    max-width: 90vw;
-    background: #000;
-    border-radius: 10px;
-    overflow: hidden;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
-  }
-  .videoModal iframe {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    display: block;
-    border: 0;
-  }
-  .videoCloseBtn {
-    position: absolute;
-    top: -40px;
-    right: 0;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.15);
-    color: #fff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 20px;
-    line-height: 1;
-    cursor: pointer;
-  }
-  .videoCloseBtn:hover {
-    background: rgba(255, 255, 255, 0.3);
-  }
-</style>
 <script src="data.js" defer></script>
 </head>
 <body>
 
+<div id="bracketDisplay"></div>
 <div id="track"></div>
 
 <script>
   let currentIndex = 0;
+  let bracketRowHeight = 200;
+  let activeGoals = [];
+  let activeGoalMarkers = [];
 
   const teamNameMap = { ESP: "Spain", AUT: "Austria", POR: "Portugal" };
 
@@ -81,7 +36,6 @@
       block.dataset.index = index;
 
       block.innerHTML = `
-        <h1 class="matchH1" id="matchH1-${match.bracket}">${match.bracket}</h1>
         <div class="matchRow" id="match-${match.bracket}">
           <div class="teamComponent teamA" id="teamA-${match.bracket}">
             <div class="colorContainer">
@@ -105,6 +59,88 @@
         </div>
       `;
       track.appendChild(block);
+    });
+  }
+
+  // ---------- fixed odometer-style bracket number ----------
+  // Each character position gets its own overflow-hidden column. Inside,
+  // a vertical strip stacks that character for every match in order, so
+  // navigating just translates each strip up/down to the current row.
+
+  let bracketPadded = [];
+
+  function renderBracketDisplay() {
+    const container = document.getElementById("bracketDisplay");
+    container.innerHTML = "";
+
+    const labels = dataMatches.map(m => String(m.bracket));
+    const maxLen = Math.max(...labels.map(s => s.length));
+    bracketPadded = labels.map(s => s.padStart(maxLen, " "));
+
+    for (let pos = 0; pos < maxLen; pos++) {
+      const column = document.createElement("div");
+      column.className = "digitColumn";
+
+      const strip = document.createElement("div");
+      strip.className = "digitStrip";
+
+      bracketPadded.forEach(str => {
+        const ch = document.createElement("div");
+        ch.className = "digitChar";
+        ch.textContent = str[pos] === " " ? "\u00A0" : str[pos];
+        strip.appendChild(ch);
+      });
+
+      column.appendChild(strip);
+      container.appendChild(column);
+
+      // remember this column's natural full width before any collapsing
+      column.dataset.fullWidth = column.offsetWidth;
+    }
+
+    const firstChar = container.querySelector(".digitChar");
+    if (firstChar) bracketRowHeight = firstChar.offsetHeight;
+  }
+
+  const DIGIT_OVERLAP = -40; // how much visible digit columns overlap each other
+
+  function updateBracketDisplay(index, animate) {
+    const columns = document.querySelectorAll("#bracketDisplay .digitColumn");
+    let seenVisible = false;
+
+    columns.forEach((column, pos) => {
+      const strip = column.querySelector(".digitStrip");
+      const isBlank = bracketPadded[index] && bracketPadded[index][pos] === " ";
+      const fullWidth = parseFloat(column.dataset.fullWidth) || 0;
+      const targetWidth = isBlank ? 0 : fullWidth;
+
+      // only overlap between two digits that are both actually visible,
+      // so a collapsed leading column never throws off centering
+      let targetMargin = 0;
+      if (!isBlank) {
+        targetMargin = seenVisible ? DIGIT_OVERLAP : 0;
+        seenVisible = true;
+      }
+
+      if (animate) {
+        gsap.to(strip, {
+          y: -index * bracketRowHeight,
+          duration: 0.7,
+          ease: "power2.inOut",
+          delay: pos * 0.06, // stagger: leftmost digit leads, next follows
+        });
+        // collapse blank leading columns so a single-digit bracket centers itself
+        gsap.to(column, {
+          width: targetWidth,
+          marginLeft: targetMargin,
+          duration: 0.7,
+          ease: "power2.inOut",
+          delay: pos * 0.06,
+        });
+      } else {
+        gsap.set(strip, { y: -index * bracketRowHeight });
+        gsap.set(column, { width: targetWidth, marginLeft: targetMargin });
+      }
     });
   }
 
@@ -151,58 +187,87 @@
 
     // remove any goal markers so they can be freshly plotted next reveal
     row.querySelectorAll(".goalMarker").forEach(el => el.remove());
+    activeGoals = [];
+    activeGoalMarkers = [];
+  }
+
+  // ---------- goal marker opacity highlighting: dim everything except the clip currently playing ----------
+
+  function highlightMarker(activeMarker) {
+    activeGoalMarkers.forEach(m => {
+      gsap.to(m, { opacity: m === activeMarker ? 1 : 0.2, duration: 0.3, ease: "power1.out" });
+    });
+  }
+
+  function resetMarkerHighlight() {
+    activeGoalMarkers.forEach(m => {
+      gsap.to(m, { opacity: 1, duration: 0.3, ease: "power1.out" });
+    });
   }
 
   // ---------- video modal: open a goal's clip top-middle of the screen ----------
 
+  function parseTimeToSeconds(t) {
+    if (!t) return 0;
+    const parts = String(t).split(":").map(Number);
+    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    if (parts.length === 2) return parts[0] * 60 + parts[1];
+    return Number(t) || 0;
+  }
+
   function closeVideoModal() {
-    const backdrop = document.querySelector(".videoBackdrop");
-    if (!backdrop) return;
-    gsap.to(backdrop, {
+    const panel = document.querySelector(".videoPanel");
+    if (!panel) return;
+
+    const video = panel.querySelector("video");
+    if (video) {
+      video.pause();
+    }
+
+    resetMarkerHighlight();
+
+    gsap.to(panel, {
       opacity: 0,
+      y: -20,
       duration: 0.25,
-      onComplete: () => backdrop.remove(),
+      onComplete: () => panel.remove(),
     });
   }
 
-  function openVideoModal(url) {
+  function openVideoModal(url, startTime, marker = null) {
     if (!url) return;
     closeVideoModal();
 
-    const backdrop = document.createElement("div");
-    backdrop.className = "videoBackdrop";
-    backdrop.addEventListener("click", closeVideoModal);
+    const panel = document.createElement("div");
+    panel.className = "videoPanel";
 
-    const modal = document.createElement("div");
-    modal.className = "videoModal";
-    modal.addEventListener("click", (e) => e.stopPropagation());
+    const video = document.createElement("video");
+    video.src = url;
+    video.controls = true;
+    video.playsInline = true;
+    video.volume = 0.1; // start quiet
 
-    const closeBtn = document.createElement("div");
-    closeBtn.className = "videoCloseBtn";
-    closeBtn.innerHTML = "&times;";
-    closeBtn.addEventListener("click", closeVideoModal);
+    const startSeconds = parseTimeToSeconds(startTime);
+    video.addEventListener("loadedmetadata", () => {
+      video.currentTime = startSeconds;
+      video.play();
+    });
 
-    const iframe = document.createElement("iframe");
-    iframe.src = url;
-    iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
-    iframe.allowFullscreen = true;
-    iframe.frameBorder = "0";
+    panel.appendChild(video);
+    document.body.appendChild(panel);
 
-    modal.appendChild(closeBtn);
-    modal.appendChild(iframe);
-    backdrop.appendChild(modal);
-    document.body.appendChild(backdrop);
+    if (marker) highlightMarker(marker);
 
-    gsap.set(backdrop, { opacity: 0 });
-    gsap.set(modal, { opacity: 0, y: -30, scale: 0.95 });
-    gsap.to(backdrop, { opacity: 1, duration: 0.3 });
-    gsap.to(modal, { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: "power2.out" });
+    gsap.set(panel, { opacity: 0, y: -30, scale: 0.95 });
+    gsap.to(panel, { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: "power2.out" });
   }
 
   // ---------- plot goal markers along the winning flag, mapped to match-clock position ----------
 
   function plotGoals(row, match, winner, winnerColorContainer) {
     row.querySelectorAll(".goalMarker").forEach(el => el.remove());
+    activeGoals = [];
+    activeGoalMarkers = [];
 
     if (!match || !match.goals || match.goals.length === 0) return;
 
@@ -215,6 +280,8 @@
       .sort((a, b) => parseInt(a.time, 10) - parseInt(b.time, 10));
 
     if (goals.length === 0) return;
+
+    activeGoals = goals;
 
     const flagWidth = winnerColorContainer.getBoundingClientRect().width;
     const halfWidth = flagWidth / 2;
@@ -240,9 +307,10 @@
         <div class="goalDot"></div>
       `;
 
-      marker.addEventListener("click", () => openVideoModal(goal.url));
+      marker.addEventListener("click", () => openVideoModal(goal.url, goal.videoStart, marker));
 
       winnerColorContainer.appendChild(marker);
+      activeGoalMarkers.push(marker);
 
       gsap.set(marker, { opacity: 0, xPercent: -50, yPercent: -50, y: 0 });
       gsap.to(marker, {
@@ -255,7 +323,7 @@
     });
   }
 
-  // ---------- vertical carousel: slide the active match into view ----------
+  // ---------- horizontal carousel: slide the active match into view ----------
 
   function centerMatch(index, animate = true) {
     const blocks = Array.from(document.querySelectorAll(".matchBlock"));
@@ -265,20 +333,28 @@
     if (index < 0) index = 0;
     if (index >= blocks.length) index = blocks.length - 1;
 
-    // reset the outgoing match back to its original, pre-space position
-    if (animate && index !== currentIndex) {
-      resetMatch(blocks[currentIndex]);
-    }
+    const outgoingBlock = blocks[currentIndex];
+    const isNavigating = animate && index !== currentIndex;
 
     currentIndex = index;
 
     const track = document.getElementById("track");
-    const targetY = -blocks[index].offsetTop;
+    const targetX = -blocks[index].offsetLeft;
+
+    updateBracketDisplay(index, animate);
 
     if (animate) {
-      gsap.to(track, { y: targetY, duration: 0.7, ease: "power2.inOut" });
+      gsap.to(track, {
+        x: targetX,
+        duration: 0.7,
+        ease: "power2.inOut",
+        onComplete: () => {
+          // only reset the outgoing match once it has fully slid off-screen
+          if (isNavigating) resetMatch(outgoingBlock);
+        },
+      });
     } else {
-      gsap.set(track, { y: targetY });
+      gsap.set(track, { x: targetX });
     }
   }
 
@@ -333,26 +409,46 @@
 
   window.addEventListener("DOMContentLoaded", () => {
     renderMatches();
+    renderBracketDisplay();
     bindData();
     centerMatch(0, false);
     window.addEventListener("resize", () => centerMatch(currentIndex, false));
   });
 
   window.addEventListener("keydown", (e) => {
-    const videoOpen = !!document.querySelector(".videoBackdrop");
+    // once goals are revealed, number keys open the matching goal's clip: 1 = first goal, 2 = second, etc.
+    if (/^Digit[1-9]$/.test(e.code)) {
+      const num = parseInt(e.code.slice(5), 10);
+      const goal = activeGoals[num - 1];
+      if (goal) {
+        e.preventDefault();
+        openVideoModal(goal.url, goal.videoStart, activeGoalMarkers[num - 1]);
+        return;
+      }
+    }
+
+    const videoOpen = !!document.querySelector(".videoPanel");
 
     if (videoOpen) {
       if (e.code === "Escape") {
         e.preventDefault();
         closeVideoModal();
+        return;
       }
-      return; // block navigation/reveal while the video modal is open
+      if (e.code === "ArrowRight" || e.code === "ArrowLeft") {
+        // arrow keys close the video AND carry through to move the carousel
+        e.preventDefault();
+        closeVideoModal();
+        centerMatch(currentIndex + (e.code === "ArrowRight" ? 1 : -1));
+        return;
+      }
+      return; // block reveal (space) and other keys while the video modal is open
     }
 
-    if (e.code === "ArrowDown") {
+    if (e.code === "ArrowRight") {
       e.preventDefault();
       centerMatch(currentIndex + 1);
-    } else if (e.code === "ArrowUp") {
+    } else if (e.code === "ArrowLeft") {
       e.preventDefault();
       centerMatch(currentIndex - 1);
     } else if (e.code === "Space") {
