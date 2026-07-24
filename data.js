@@ -18,12 +18,33 @@ const dataMatches = [
     scoreA: 1,
     scoreB: 0,
   },
+    {
+    bracket: 8,
+    teamA: "ESP",
+    teamB: "BEL",
+    scoreA: 2,
+    scoreB: 1,
+  },
+  {
+    bracket: 4,
+    teamA: "ESP",
+    teamB: "FRA",
+    scoreA: 2,
+    scoreB: 0,
+  },
+    {
+    bracket: 2,
+    teamA: "ESP",
+    teamB: "ARG",
+    scoreA: 1,
+    scoreB: 0,
+  },
 ];
 
 const dataTeams = [
   {
     team: "ESP",
-    colors: ["#B60012", "#F7B601"]
+    colors: ["#B60012", "#F7B601", "#B60012"]
   },
   {
     team: "AUT",
@@ -32,5 +53,17 @@ const dataTeams = [
   {
     team: "POR",
     colors: ["#B60012", "green"]
+  },
+    {
+    team: "BEL",
+    colors: ["#222", "#F7B601", "#B60012"]
+  },
+    {
+    team: "FRA",
+    colors: ["#002290", "#f6f6f6", "#B60012"]
+  },
+    {
+    team: "ARG",
+    colors: ["#529dff", "#F7B601", "#529dff"]
   },
 ];
