@@ -1,13 +1,23 @@
 * {
   box-sizing: border-box;
+
   margin: 0;
   padding: 0;
+
+  /* border : 1px solid white; */
+}
+
+@font-face {
+  font-family: "CustomFont";
+  src: url("CalSans-Regular.ttf") format("truetype");
+  font-weight: normal;
+  font-style: normal;
 }
 
 body {
   background: #111;
   color: #fff;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: "CustomFont", sans-serif;
   
   overflow: hidden;
 }
@@ -26,16 +36,20 @@ body {
 
 .matchH1 {
   position: absolute;
-  top: 50%;
-  left: 40px;
-  transform: translate(0%, -50%);
 
+  bottom : 0;
+  left: 40;
+
+  width : 100%;
+  
   text-align: center;
-  font-family : "Impact";
+  
   letter-spacing: -18px;
+  line-height: 1.0;
+
   font-size: 200px;
 
-  color: #272727;
+  color: #212121;
   user-select: none;
 }
 
@@ -57,7 +71,8 @@ body {
   align-items: center;
   /* Start with equal flex weights so each takes 50% */
   flex: 1 1 50%;
-  overflow: hidden;
+
+  /* overflow: hidden; */
   white-space: nowrap;
   border: 1px solid rgba(255, 255, 255, 0.08);
 
@@ -147,3 +162,43 @@ body {
   width: 16px;
   z-index: 1;
 }
+
+
+  /* goal markers plotted on top of the winning flag */
+  .goalMarker {
+    position: absolute;
+    top: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .goalTime {
+    font-size: 12px;
+    font-weight: bold;
+    color: rgba(255, 255, 255, 08);
+    white-space: nowrap;
+  }
+
+  .goalDot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.8);
+    
+    flex-shrink: 0;
+  }
+
+    .goalMarker:hover .goalDot {
+    transform: scale(1.15);
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.25);
+  }
+
+  .silhouette {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+  }
